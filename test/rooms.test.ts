@@ -17,6 +17,7 @@ import {
   resetRooms,
   resume,
   roomByCode,
+  setRoundLimit,
   tick,
 } from "../src/server/rooms.ts";
 import { startPublicServer, startServer } from "../src/server/index.ts";
@@ -134,6 +135,27 @@ describe("private rooms", { concurrency: 1 }, () => {
     assert.equal(hosted.room.state?.phase, "round_end");
     assert.equal(advance(hosted.room, hosted.seat.token, expired + 20), null);
     assert.equal(hosted.room.state?.roundNumber, 2);
+    const guest = hosted.room.seats.find((person) => person.id !== hosted.room.hostId);
+    assert.ok(guest);
+    assert.deepEqual(advance(hosted.room, guest.token, expired + 30), {
+      error: "Only the host can deal the next round.",
+    });
+  });
+
+  it("lets the host choose how many rounds are played", () => {
+    resetRooms();
+    const hosted = openRoom("Asha");
+    if ("error" in hosted) return;
+    const guest = enterRoom(hosted.room.code, "Vihaan");
+    if ("error" in guest) return;
+    assert.deepEqual(setRoundLimit(hosted.room, guest.seat.token, 3), {
+      error: "Only the host can set the rounds.",
+    });
+    assert.equal(setRoundLimit(hosted.room, hosted.seat.token, 2), null);
+    assert.equal(hosted.room.roundLimit, 2);
+    for (const name of ["Meera", "Dev"]) enterRoom(hosted.room.code, name);
+    assert.equal(deal(hosted.room, hosted.seat.token, 5_000), null);
+    assert.equal(hosted.room.state?.roundLimit, 2);
   });
 });
 

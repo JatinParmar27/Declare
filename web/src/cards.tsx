@@ -65,11 +65,24 @@ export function CardFace({
   );
 }
 
-export function CardBack({ count }: { count?: number }) {
-  return (
-    <div className="card back" aria-hidden="true">
+export function CardBack({ count, onClick, label }: { count?: number; onClick?: () => void; label?: string }) {
+  const body = (
+    <>
+      <span className="back-frame" />
       <span className="back-mark">D</span>
       {count != null && <span className="back-count">{count}</span>}
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="card back" onClick={onClick} aria-label={label ?? "Card back"}>
+        {body}
+      </button>
+    );
+  }
+  return (
+    <div className="card back" aria-hidden="true">
+      {body}
     </div>
   );
 }

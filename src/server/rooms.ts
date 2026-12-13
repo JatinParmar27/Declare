@@ -2,7 +2,9 @@ import os from "node:os";
 import { formatCard } from "../engine/cards.ts";
 import {
   MAX_PLAYERS,
+  MAX_ROUNDS,
   MIN_PLAYERS,
+  MIN_ROUNDS,
   createMatch,
   dealNextRound,
   declare,
@@ -51,6 +53,7 @@ export interface Room {
   notice: string | null;
   lastTimerSecond: number | null;
   shareKey: string | null;
+  roundLimit: number;
 }
 
 export interface JoinAddress {
@@ -65,6 +68,7 @@ export interface LobbyView {
   token: string;
   players: { id: string; name: string; connected: boolean; host: boolean }[];
   addresses: JoinAddress[];
+  roundLimit: number;
 }
 
 const rooms = new Map<string, Room>();
@@ -162,6 +166,7 @@ export function lobbyFor(room: Room, person: Seat): LobbyView {
       host: candidate.id === room.hostId,
     })),
     addresses: lanAddresses(),
+    roundLimit: room.roundLimit,
   };
 }
 
@@ -177,6 +182,7 @@ export function openRoom(name: string): { room: Room; seat: Seat } | { error: st
     notice: null,
     lastTimerSecond: null,
     shareKey: null,
+    roundLimit: 7,
   };
   const host: Seat = { id: "s1", name: cleaned, token: token(), connected: true };
   room.hostId = host.id;
@@ -234,7 +240,7 @@ export function deal(room: Room, auth: string, now = Date.now()): { error: strin
   if (person.id !== room.hostId) return { error: "Only the host can deal." };
   if (room.state) return { error: "The cards are already dealt." };
   if (room.seats.length < MIN_PLAYERS) return { error: `Need at least ${MIN_PLAYERS} players.` };
-  room.state = createMatch(room.seats.map((candidate) => candidate.name), room.rng, now);
+  room.state = createMatch(room.seats.map((candidate) => candidate.name), room.rng, now, room.roundLimit);
   room.notice = "Cards dealt.";
   room.lastTimerSecond = null;
   return null;
@@ -277,9 +283,22 @@ export function callDeclare(room: Room, auth: string, now = Date.now()): { error
   return null;
 }
 
+export function setRoundLimit(room: Room, auth: string, count: number): { error: string } | null {
+  const person = seat(room, auth);
+  if (!person) return { error: "You are not at this table." };
+  if (person.id !== room.hostId) return { error: "Only the host can set the rounds." };
+  if (room.state) return { error: "The cards are already dealt." };
+  if (!Number.isInteger(count) || count < MIN_ROUNDS || count > MAX_ROUNDS) {
+    return { error: `Choose ${MIN_ROUNDS} to ${MAX_ROUNDS} rounds.` };
+  }
+  room.roundLimit = count;
+  return null;
+}
+
 export function advance(room: Room, auth: string, now = Date.now()): { error: string } | null {
   const person = seat(room, auth);
   if (!person || !room.state) return { error: "You are not at this table." };
+  if (person.id !== room.hostId) return { error: "Only the host can deal the next round." };
   if (room.state.phase === "match_end") return { error: "The match is over." };
   const result = dealNextRound(room.state, room.rng, now);
   if (!result.ok) return { error: ERROR_COPY[result.error] };
@@ -297,7 +316,7 @@ export function playAgain(room: Room, auth: string, now = Date.now()): { error: 
   if (person.id !== room.hostId) return { error: "Only the host can deal again." };
   room.seats = connected;
   room.hostId = connected[0].id;
-  room.state = createMatch(connected.map((candidate) => candidate.name), room.rng, now);
+  room.state = createMatch(connected.map((candidate) => candidate.name), room.rng, now, room.roundLimit);
   room.notice = "New match dealt.";
   room.lastTimerSecond = null;
   return null;

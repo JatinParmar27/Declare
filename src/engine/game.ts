@@ -6,6 +6,8 @@ export const TURN_MS = 20_000;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 12;
 export const DECLARE_LIMIT = 10;
+export const MIN_ROUNDS = 1;
+export const MAX_ROUNDS = 12;
 
 export type GameError =
   | "not_your_turn"
@@ -76,6 +78,7 @@ export interface GameState {
   turnExpiresAt: number | null;
   rounds: RoundResult[];
   rankings: Ranking[] | null;
+  roundLimit: number;
 }
 
 export type ActionResult = { ok: true; state: GameState } | { ok: false; error: GameError };
@@ -87,6 +90,7 @@ export interface PositionInput {
   faceUp?: FaceUpDiscard | null;
   roundNumber?: number;
   rounds?: RoundResult[];
+  roundLimit?: number;
   currentPlayerId: string;
   now?: number;
   rng: Rng;
@@ -174,7 +178,7 @@ function resolveDeclaration(state: GameState, declarerId: string, automatic: boo
   });
 
   state.turnExpiresAt = null;
-  if (state.roundNumber >= 7) finishMatch(state);
+  if (state.roundNumber >= state.roundLimit) finishMatch(state);
   else state.phase = "round_end";
 }
 
@@ -207,6 +211,7 @@ function layoutRound(
   deck: Card[],
   roundNumber: number,
   rounds: RoundResult[],
+  roundLimit: number,
 ): GameState {
   const dealt = dealTo(players.length, starterIndex, deck);
   players.forEach((player, index) => {
@@ -223,12 +228,17 @@ function layoutRound(
     turnExpiresAt: null,
     rounds,
     rankings: null,
+    roundLimit,
   };
 }
 
-export function createMatch(names: readonly string[], rng: Rng, now = Date.now()): GameState {
+export function createMatch(names: readonly string[], rng: Rng, now = Date.now(), roundLimit = 7): GameState {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) {
     throw new Error(`A match needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players.`);
+  }
+  const roundsToPlay = Math.floor(roundLimit);
+  if (roundsToPlay < MIN_ROUNDS || roundsToPlay > MAX_ROUNDS) {
+    throw new Error(`A match is ${MIN_ROUNDS} to ${MAX_ROUNDS} rounds.`);
   }
   const players: PlayerState[] = names.map((name, index) => ({
     id: `p${index + 1}`,
@@ -237,7 +247,7 @@ export function createMatch(names: readonly string[], rng: Rng, now = Date.now()
     cumulativeScore: 0,
   }));
   const starterIndex = rng.int(players.length);
-  const state = layoutRound(players, starterIndex, rng.shuffle(createDeck()), 1, []);
+  const state = layoutRound(players, starterIndex, rng.shuffle(createDeck()), 1, [], roundsToPlay);
   beginTurn(state, rng, now);
   return state;
 }
@@ -264,6 +274,10 @@ export function createMatchFromPosition(input: PositionInput): GameState {
   }
   const currentPlayerIndex = players.findIndex((player) => player.id === input.currentPlayerId);
   if (currentPlayerIndex < 0) throw new Error("Current player is not in the match.");
+  const roundsToPlay = Math.floor(input.roundLimit ?? 7);
+  if (roundsToPlay < MIN_ROUNDS || roundsToPlay > MAX_ROUNDS) {
+    throw new Error(`A match is ${MIN_ROUNDS} to ${MAX_ROUNDS} rounds.`);
+  }
   const state: GameState = {
     players,
     roundNumber: input.roundNumber ?? 1,
@@ -277,6 +291,7 @@ export function createMatchFromPosition(input: PositionInput): GameState {
     turnExpiresAt: null,
     rounds: clone(input.rounds ?? []),
     rankings: null,
+    roundLimit: roundsToPlay,
   };
   beginTurn(state, input.rng, input.now ?? Date.now());
   return state;
@@ -293,6 +308,7 @@ export function dealNextRound(state: GameState, rng: Rng, now = Date.now()): Act
     rng.shuffle(createDeck()),
     state.roundNumber + 1,
     clone(state.rounds),
+    state.roundLimit,
   );
   beginTurn(next, rng, now);
   return { ok: true, state: next };

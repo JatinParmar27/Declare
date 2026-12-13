@@ -19,6 +19,7 @@ export interface LobbyState {
   token: string;
   players: LobbySeat[];
   addresses: { label: string; address: string }[];
+  roundLimit: number;
 }
 
 type EndStep = "reveal" | "board" | "final";
@@ -44,6 +45,7 @@ export function useRoom() {
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const [view, setView] = useState<PlayerView | null>(null);
   const [hostId, setHostId] = useState<string | null>(null);
+  const [youId, setYouId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [offline, setOffline] = useState<string[]>([]);
@@ -67,6 +69,7 @@ export function useRoom() {
       setLobby(message);
       setView(null);
       setHostId(message.hostId);
+      setYouId(message.youId);
       setCode(message.code);
       remember(message.code, message.token);
       return;
@@ -75,6 +78,7 @@ export function useRoom() {
     setLobby(null);
     setView(message.view);
     setHostId(message.hostId);
+    setYouId(message.youId);
     setCode(message.code);
     setNotice(message.notice);
     setOffline(message.presence.filter((person) => !person.connected).map((person) => person.id));
@@ -126,6 +130,7 @@ export function useRoom() {
     offline,
     error,
     step,
+    isHost: hostId != null && hostId === youId,
     host(name: string) {
       setError(null);
       open({ type: "create", name });
@@ -136,6 +141,9 @@ export function useRoom() {
     },
     deal() {
       send({ type: "start" });
+    },
+    setRounds(count: number) {
+      send({ type: "rounds", count });
     },
     play(discardIds: string[], draw: Draw) {
       send({ type: "play", discardIds, draw });
@@ -164,6 +172,8 @@ export function useRoom() {
       current?.close();
       setLobby(null);
       setView(null);
+      setHostId(null);
+      setYouId(null);
       setError(null);
     },
   };

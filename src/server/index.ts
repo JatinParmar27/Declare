@@ -18,6 +18,7 @@ import {
   playAgain,
   resume,
   roomByCode,
+  setRoundLimit,
   tick,
   gameView,
   type Room,
@@ -30,6 +31,7 @@ interface ClientMessage {
   token?: string;
   discardIds?: string[];
   draw?: Draw;
+  count?: number;
 }
 
 const sockets = new Map<string, WebSocket>();
@@ -174,6 +176,12 @@ function watch(wss: WebSocketServer): ReturnType<typeof setInterval> {
       const room = roomByCode(auth.code);
       if (!room) return fail("That room is no longer open.");
 
+      if (message.type === "rounds") {
+        const error = setRoundLimit(room, auth.token, Number(message.count));
+        if (error) return fail(error.error);
+        push(room);
+        return;
+      }
       if (message.type === "start") {
         const error = deal(room, auth.token);
         if (error) return fail(error.error);

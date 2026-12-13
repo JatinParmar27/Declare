@@ -114,6 +114,28 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   border: 1px solid var(--line);
   color: var(--gold);
 }
+.pair { display: flex; gap: 10px; margin-top: 8px; }
+.pair .gold, .pair .join { flex: 1; width: auto; margin-top: 0; min-height: 52px; }
+.turn-call {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: max(18px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f0d7a4, #c9964a);
+  color: #2a1c0a;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  letter-spacing: -0.03em;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: rise 0.25s ease both;
+}
+.pile.ready .card { cursor: pointer; }
+.pile.ready .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .room-code {
   font-size: clamp(2.1rem, 12vw, 4.6rem);
   letter-spacing: clamp(0.08em, 1.6vw, 0.24em);
@@ -209,9 +231,15 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   color: var(--muted);
   font-size: 0.82rem;
 }
-.scores i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.scores i { width: 8px; height: 8px; border-radius: 50%; display: block; background: var(--gold); }
 .scores b { color: var(--ink); font-weight: 520; }
-.scores .you-chip { border-color: var(--line); color: var(--ink); }
+.scores .you-chip {
+  background: linear-gradient(180deg, #f0d7a4, #c9964a);
+  border-color: transparent;
+  color: #2a1c0a;
+}
+.scores .you-chip i { background: #2a1c0a; }
+.scores .you-chip b { color: #2a1c0a; }
 
 .felt {
   container-type: size;
@@ -290,39 +318,68 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   width: 58px;
   height: 82px;
   border: 0;
-  border-radius: 8px;
-  padding: 5px;
+  border-radius: 12px;
+  padding: 6px 7px 5px;
   background:
-    linear-gradient(180deg, #fffaf1, var(--card));
+    linear-gradient(180deg, #fffdf8 0%, #f4ead6 100%);
   appearance: none;
   opacity: 1;
   color: var(--card-ink);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 4px #f7f1e4,
+    inset 0 0 0 5px rgba(140, 98, 42, 0.55),
+    0 10px 16px rgba(0, 0, 0, 0.32);
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   animation: rise 0.35s ease both;
+  line-height: 1;
 }
-.card.red { color: var(--red); }
+.card.red { color: #c4232c; }
 .card.joker {
-  background: linear-gradient(180deg, #2a241c, #14110e);
-  color: var(--gold);
+  background:
+    radial-gradient(circle at 50% 42%, #4a3b24 0%, #1a150f 72%);
+  color: #f0d7a4;
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 215, 164, 0.35),
+    inset 0 0 0 4px #241c12,
+    inset 0 0 0 5px rgba(240, 215, 164, 0.55),
+    0 10px 16px rgba(0, 0, 0, 0.32);
 }
-.card .corner { display: grid; line-height: 1; font-size: 0.78rem; }
+.card .corner { display: grid; justify-items: center; gap: 1px; font-size: 0.82rem; }
+.card .corner b { font-family: "Fraunces", Georgia, serif; font-weight: 560; font-size: 1.05em; }
 .card .corner i, .card .pip { font-style: normal; }
-.card .pip { text-align: center; font-size: 1.35rem; }
+.card .pip {
+  text-align: center;
+  font-size: 1.85rem;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.card.joker .pip { font-family: "Fraunces", Georgia, serif; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .card .foot { transform: rotate(180deg); align-self: end; }
 .card.back {
   background:
-    radial-gradient(circle at 50% 45%, transparent 0 8px, rgba(228, 200, 138, 0.9) 9px 10px, transparent 11px),
-    repeating-linear-gradient(45deg, #1b3a30 0 6px, #24493c 6px 12px);
+    radial-gradient(circle at 50% 50%, rgba(228, 200, 138, 0.2) 0 16%, transparent 17%),
+    repeating-linear-gradient(45deg, #14352b 0 8px, #1c4538 8px 16px),
+    repeating-linear-gradient(-45deg, transparent 0 8px, rgba(0, 0, 0, 0.18) 8px 16px);
   color: var(--gold);
-  box-shadow: inset 0 0 0 2px rgba(228, 200, 138, 0.45);
+  box-shadow:
+    inset 0 0 0 3px #0d221b,
+    inset 0 0 0 5px rgba(228, 200, 138, 0.75),
+    0 10px 16px rgba(0, 0, 0, 0.32);
   align-items: center;
   justify-content: center;
+  padding: 0;
 }
-.back-mark { font-family: "Fraunces", Georgia, serif; font-size: 1.1rem; }
+.back-frame {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(228, 200, 138, 0.45);
+  border-radius: 6px;
+}
+.back-mark { font-family: "Fraunces", Georgia, serif; font-size: 1.35rem; position: relative; }
 .back-count {
   position: absolute;
   right: -6px;

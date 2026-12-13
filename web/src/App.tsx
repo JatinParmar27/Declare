@@ -4,7 +4,7 @@ import { useRoom } from "./useRoom.ts";
 export function App() {
   const room = useRoom();
   if (room.view && room.step === "final" && room.view.phase === "match_end") {
-    return <FinalTable view={room.view} onAgain={room.again} onLeave={room.leave} />;
+    return <FinalTable view={room.view} isHost={room.isHost} onAgain={room.again} onLeave={room.leave} />;
   }
   if (room.view && room.view.phase !== "playing") {
     return (
@@ -13,6 +13,7 @@ export function App() {
         step={room.step === "board" ? "board" : "reveal"}
         onBoard={room.showBoard}
         onContinue={room.continueMatch}
+        isHost={room.isHost}
       />
     );
   }
@@ -36,8 +37,11 @@ export function App() {
         hostId={room.lobby.hostId}
         players={room.lobby.players}
         addresses={room.lobby.addresses}
+        roundLimit={room.lobby.roundLimit}
         error={room.error}
         onDeal={room.deal}
+        onRounds={room.setRounds}
+        onBack={room.leave}
       />
     );
   }

@@ -9,6 +9,7 @@ export interface PlayerView {
   rounds: RoundResult[];
   faceUp: { playerId: string; playerName: string; cards: Card[] } | null;
   roundNumber: number;
+  roundLimit: number;
   phase: Phase;
   currentPlayerId: string | null;
   turnSecondsLeft: number | null;
@@ -54,6 +55,7 @@ export function viewFor(state: GameState, playerId: string, now = Date.now()): P
         }
       : null,
     roundNumber: state.roundNumber,
+    roundLimit: state.roundLimit,
     phase: state.phase,
     currentPlayerId: current?.id ?? null,
     turnSecondsLeft:

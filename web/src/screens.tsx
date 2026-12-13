@@ -3,9 +3,7 @@ import QRCode from "qrcode";
 import type { Card } from "@engine/cards.ts";
 import type { Draw } from "@engine/game.ts";
 import type { PlayerView } from "@engine/view.ts";
-import { CardBack, CardFace, cardLabel } from "./cards.tsx";
-
-const RIMS = ["#e0c48a", "#9dcec0", "#e0a898", "#9eb6d4", "#d9c48a", "#c4a8d4", "#8ec4b8", "#e0b898"];
+import { CardBack, CardFace } from "./cards.tsx";
 
 function JoinQr({ value }: { value: string }) {
   const [svg, setSvg] = useState("");
@@ -62,12 +60,14 @@ export function Gate({
         </label>
       </div>
       {error && <p className="hint">{error}</p>}
-      <button type="button" className="gold" onClick={() => onHost(name)}>
-        Host a room
-      </button>
-      <button type="button" className="join" onClick={() => onJoin(name, code)}>
-        Join with code
-      </button>
+      <div className="pair">
+        <button type="button" className="gold" onClick={() => onHost(name)}>
+          Host a room
+        </button>
+        <button type="button" className="join" onClick={() => onJoin(name, code)}>
+          Join with code
+        </button>
+      </div>
     </main>
   );
 }
@@ -78,16 +78,22 @@ export function Lobby({
   hostId,
   players,
   addresses,
+  roundLimit,
   error,
   onDeal,
+  onRounds,
+  onBack,
 }: {
   code: string;
   youId: string;
   hostId: string;
   players: { id: string; name: string; connected: boolean; host: boolean }[];
   addresses: { label: string; address: string }[];
+  roundLimit: number;
   error: string | null;
   onDeal: () => void;
+  onRounds: (count: number) => void;
+  onBack: () => void;
 }) {
   const host = youId === hostId;
   const port = window.location.port || "5173";
@@ -97,8 +103,15 @@ export function Lobby({
     url: `http://${entry.address}:${port}/?code=${code}`,
   }));
   const shareUrl = loopback && links[0] ? links[0].url : `${window.location.origin}/?code=${code}`;
+  useEffect(() => {
+    if (typeof Notification === "undefined" || Notification.permission !== "default") return;
+    void Notification.requestPermission();
+  }, []);
   return (
     <main className="sit room">
+      <button type="button" className="text" onClick={onBack}>
+        Back
+      </button>
       <p className="eyebrow">Give this code to the table</p>
       <h1 className="room-code">{code}</h1>
       <button
@@ -118,6 +131,23 @@ export function Lobby({
           </li>
         ))}
       </ul>
+      {host ? (
+        <div className="stepper" aria-label="Number of rounds">
+          <button type="button" disabled={roundLimit <= 1} onClick={() => onRounds(roundLimit - 1)}>
+            −
+          </button>
+          <span>
+            {roundLimit} {roundLimit === 1 ? "round" : "rounds"}
+          </span>
+          <button type="button" disabled={roundLimit >= 12} onClick={() => onRounds(roundLimit + 1)}>
+            +
+          </button>
+        </div>
+      ) : (
+        <p className="quiet">
+          The host set {roundLimit} {roundLimit === 1 ? "round" : "rounds"}.
+        </p>
+      )}
       <div className="share">
         <div>
           <p className="quiet">
@@ -199,9 +229,27 @@ export function Table({
   const seconds = view.turnSecondsLeft ?? 0;
   const urgent = yours && seconds <= 5;
   const selectedCards = view.you.hand.filter((card) => selected.includes(card.id));
-  const canStock = yours && view.canDrawStock && selectedCards.length > 0;
-  const takeable = yours && view.faceUp && view.faceUp.playerId !== view.you.id ? view.faceUp.cards : [];
+  const ownDiscard = view.faceUp?.playerId === view.you.id;
   const waitingFor = others.find((player) => player.id === view.currentPlayerId)?.name;
+  const [turnCall, setTurnCall] = useState(false);
+
+  useEffect(() => {
+    if (!yours) {
+      setTurnCall(false);
+      return;
+    }
+    setTurnCall(true);
+    const timer = window.setTimeout(() => setTurnCall(false), 2400);
+    try {
+      navigator.vibrate?.([70, 40, 90]);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification("Your turn", { body: "It's your turn to play.", tag: "declare-turn" });
+      }
+    } catch {
+      // The banner on the table still announces the turn.
+    }
+    return () => window.clearTimeout(timer);
+  }, [turnKey, yours]);
 
   function tap(card: Card) {
     if (card.rank === "JOKER") {
@@ -217,11 +265,42 @@ export function Table({
     });
   }
 
+  function drawStock() {
+    if (!yours) return;
+    if (selectedCards.length === 0) {
+      setHint("Choose at least one card to discard.");
+      return;
+    }
+    if (!view.canDrawStock) {
+      setHint("The stock is empty. Take a face-up card.");
+      return;
+    }
+    onPlay(selected, { type: "stock" });
+  }
+
+  function drawDiscard(cardId: string) {
+    if (!yours) return;
+    if (selectedCards.length === 0) {
+      setHint("Choose at least one card to discard.");
+      return;
+    }
+    if (!view.faceUp || ownDiscard) {
+      setHint("You can't take your own discard.");
+      return;
+    }
+    onPlay(selected, { type: "discard", cardId });
+  }
+
   return (
     <main className="table">
+      {turnCall && (
+        <p className="turn-call" role="status">
+          Your turn
+        </p>
+      )}
       <header className="topbar">
         <div>
-          <p className="eyebrow">Round {view.roundNumber} of 7 · {code}</p>
+          <p className="eyebrow">Round {view.roundNumber} of {view.roundLimit} · {code}</p>
           <h1>Declare</h1>
         </div>
         <div className={`timer${urgent ? " urgent" : ""}`} aria-live="polite">
@@ -231,9 +310,9 @@ export function Table({
       </header>
 
       <div className="scores" aria-label="Scores">
-        {view.cumulative.map((player, index) => (
-          <span key={player.id} className={player.id === view.you.id ? "you-chip" : ""}>
-            <i style={{ background: RIMS[index % RIMS.length] }} />
+        {view.cumulative.map((player) => (
+          <span key={player.id} className={player.id === view.currentPlayerId ? "you-chip" : ""}>
+            <i style={{ backgroundColor: "#e0c48a" }} />
             {player.name}
             <b>{player.score}</b>
           </span>
@@ -241,6 +320,7 @@ export function Table({
       </div>
 
       <section className={`felt${others.length > 6 ? " crowded" : ""}`} aria-label="Table">
+        <div style={{ display: "flex" , justifyContent: "space-around" , width: "100%" }}>
         {others.map((player, index) => (
           <article
             key={player.id}
@@ -252,17 +332,22 @@ export function Table({
             <em>{offline.includes(player.id) ? "Offline" : `${player.handSize} cards`}</em>
           </article>
         ))}
+        </div>
 
         <div className="piles">
-          <div className="pile">
-            <CardBack />
+          <div className={`pile${yours ? " ready" : ""}`}>
+            <CardBack onClick={yours ? drawStock : undefined} label="Draw from the stock" />
             <span>Stock {view.stockCount}</span>
           </div>
-          <div className="pile discard">
+          <div className={`pile discard${yours && view.faceUp && !ownDiscard ? " ready" : ""}`}>
             {view.faceUp && view.faceUp.cards.length > 0 ? (
               <div className="fan">
                 {view.faceUp.cards.map((card) => (
-                  <CardFace key={card.id} card={card} />
+                  <CardFace
+                    key={card.id}
+                    card={card}
+                    onClick={yours ? () => drawDiscard(card.id) : undefined}
+                  />
                 ))}
               </div>
             ) : (
@@ -279,7 +364,7 @@ export function Table({
             <div className="dock-head">
               <div>
                 <strong>{view.you.name}</strong>
-                <span>{yours ? `Your turn · hand ${view.you.total}` : `Waiting for ${waitingFor ?? "the next player"} · hand ${view.you.total}`}</span>
+                <span>{yours ? `Your turn · hand ${view.you.total}. Tap the stock or one discard.` : `Waiting for ${waitingFor ?? "the next player"} · hand ${view.you.total}`}</span>
               </div>
             </div>
             {hint && <p className="hint">{hint}</p>}
@@ -304,23 +389,6 @@ export function Table({
               >
                 Declare
               </button>
-              <button
-                type="button"
-                disabled={!canStock}
-                onClick={() => onPlay(selected, { type: "stock" })}
-              >
-                Draw from stock
-              </button>
-              {takeable.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  disabled={selectedCards.length === 0}
-                  onClick={() => onPlay(selected, { type: "discard", cardId: card.id })}
-                >
-                  Take {cardLabel(card)}
-                </button>
-              ))}
             </div>
             </div>
         </>
@@ -332,11 +400,13 @@ export function Table({
 export function RoundEnd({
   view,
   step,
+  isHost,
   onBoard,
   onContinue,
 }: {
   view: PlayerView;
   step: "reveal" | "board";
+  isHost: boolean;
   onBoard: () => void;
   onContinue: () => void;
 }) {
@@ -366,13 +436,21 @@ export function RoundEnd({
           ))}
         </ol>
         {view.phase === "match_end" ? (
-          <p className="quiet">Seven rounds are complete. Lowest total wins.</p>
+          <p className="quiet">{view.roundLimit} {view.roundLimit === 1 ? "round is" : "rounds are"} complete. Lowest total wins.</p>
         ) : (
           <p className="quiet">{nextName} leads the next round.</p>
         )}
-        <button type="button" className="gold" onClick={onContinue}>
-          {view.phase === "match_end" ? "Final results" : "Deal the next round"}
-        </button>
+        {view.phase === "match_end" ? (
+          <button type="button" className="gold" onClick={onContinue}>
+            Final results
+          </button>
+        ) : isHost ? (
+          <button type="button" className="gold" onClick={onContinue}>
+            Deal the next round
+          </button>
+        ) : (
+          <p className="quiet">Waiting for the host to deal the next round.</p>
+        )}
       </main>
     );
   }
@@ -413,10 +491,12 @@ export function RoundEnd({
 
 export function FinalTable({
   view,
+  isHost,
   onAgain,
   onLeave,
 }: {
   view: PlayerView;
+  isHost: boolean;
   onAgain: () => void;
   onLeave: () => void;
 }) {
@@ -425,7 +505,7 @@ export function FinalTable({
 
   return (
     <main className="sheet final">
-      <p className="eyebrow">Seven rounds</p>
+      <p className="eyebrow">{view.roundLimit} {view.roundLimit === 1 ? "round" : "rounds"}</p>
       <h1>{winners.map((row) => row.name).join(" and ")}</h1>
       <p className="lede">{winners.length > 1 ? "Share the win." : "Wins the table."}</p>
       <ol className="board">
@@ -465,9 +545,11 @@ export function FinalTable({
         </table>
       </div>
       <p className="quiet">Each column is that round’s score. The lowest total wins.</p>
-      <button type="button" className="gold" onClick={onAgain}>
-        Play again
-      </button>
+      {isHost && (
+        <button type="button" className="gold" onClick={onAgain}>
+          Play again
+        </button>
+      )}
       <button type="button" className="text block" onClick={onLeave}>
         New table
       </button>
