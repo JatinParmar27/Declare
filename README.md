@@ -2,6 +2,8 @@
 
 Server-authoritative rules engine for DECLARE, a 4–12 player card game. One match is seven rounds. This package is the rules core: pure TypeScript, no client and no network yet.
 
+link to play : https://declare-sm05.onrender.com
+
 ## Run
 
 ```bash
