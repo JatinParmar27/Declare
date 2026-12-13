@@ -1,0 +1,23 @@
+{
+  "name": "declare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec test/*.test.ts",
+    "demo": "node src/demo.ts",
+    "play": "node src/play.ts",
+    "server": "node src/server/index.ts",
+    "table": "node scripts/table.mjs",
+    "build": "npm --prefix web install && npm --prefix web run build",
+    "start": "node src/server/index.ts --public",
+    "host": "npm run build && npm start"
+  },
+  "dependencies": {
+    "@types/ws": "^8.18.2",
+    "ws": "^8.23.2"
+  }
+}
