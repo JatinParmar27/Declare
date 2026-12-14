@@ -139,7 +139,7 @@ export function Lobby({
           <span>
             {roundLimit} {roundLimit === 1 ? "round" : "rounds"}
           </span>
-          <button type="button" disabled={roundLimit >= 12} onClick={() => onRounds(roundLimit + 1)}>
+          <button type="button" disabled={roundLimit >= 25} onClick={() => onRounds(roundLimit + 1)}>
             +
           </button>
         </div>
@@ -182,8 +182,8 @@ export function Lobby({
       </div>
       {error && <p className="hint">{error}</p>}
       {host ? (
-        <button type="button" className="gold" disabled={players.length < 4} onClick={onDeal}>
-          {players.length < 4 ? `${players.length} seated · deal at 4` : `Deal to ${players.length}`}
+        <button type="button" className="gold" disabled={players.length < 2} onClick={onDeal}>
+          {players.length < 2 ? `${players.length} seated · deal at 2` : `Deal to ${players.length}`}
         </button>
       ) : (
         <p className="quiet">Waiting for the host to deal. {players.length} seated.</p>
