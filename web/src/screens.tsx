@@ -109,7 +109,7 @@ export function Lobby({
   }, []);
   return (
     <main className="sit room">
-      <button style="border : rounded-border; padding : 3px" type="button" className="text" onClick={onBack}>
+      <button type="button" className="text" onClick={onBack}>
         Back
       </button>
       <p className="eyebrow">Give this code to the table</p>
