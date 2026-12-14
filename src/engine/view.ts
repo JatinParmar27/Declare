@@ -61,7 +61,7 @@ export function viewFor(state: GameState, playerId: string, now = Date.now()): P
     turnSecondsLeft:
       state.turnExpiresAt == null
         ? null
-        : Math.min(20, Math.max(0, Math.ceil((state.turnExpiresAt - now) / 1000))),
+        : Math.min(30, Math.max(0, Math.ceil((state.turnExpiresAt - now) / 1000))),
     youMayDeclare: current?.id === playerId && handTotal(self.hand) <= 10 && state.phase === "playing",
     youMustWait: current?.id !== playerId && state.phase === "playing",
     lastRound: state.rounds.length === 0 ? null : structuredClone(state.rounds[state.rounds.length - 1]),
