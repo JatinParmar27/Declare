@@ -287,7 +287,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   z-index: 2;
 }
 .pile { text-align: center; }
-.pile span { display: block; margin-top: 6px; color: var(--muted); font-size: 0.75rem; }
+.pile span { display: block; margin-top: 6px; color: black; font-size: 0.75rem; }
 .empty-discard {
   width: 58px;
   height: 82px;
