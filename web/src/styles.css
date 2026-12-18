@@ -470,7 +470,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   padding: 12px;
   animation: rise 0.4s ease both;
 }
-.who { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; margin-bottom: 8px; }
+.who { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; margin-bottom: 8px; background-color: var(--gold); }
 .who span { color: var(--muted); font-size: 0.85rem; }
 .who em {
   font-style: normal;
