@@ -337,7 +337,7 @@ export function Table({
         <div className="piles">
           <div className={`pile${yours ? " ready" : ""}`}>
             <CardBack onClick={yours ? drawStock : undefined} label="Draw from the stock" />
-            <span>Stock {view.stockCount}</span>
+            <span className="stockcount">Stock {view.stockCount}</span>
           </div>
           <div className={`pile discard${yours && view.faceUp && !ownDiscard ? " ready" : ""}`}>
             {view.faceUp && view.faceUp.cards.length > 0 ? (
