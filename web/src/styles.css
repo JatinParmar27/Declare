@@ -483,7 +483,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   border-radius: 99px;
   padding: 2px 6px;
 }
-.who em.cut { color: var(--danger); border-color: rgba(224, 122, 104, 0.5); }
+.who em.cut {color:var(--ink); background-color: var(--danger); border-color: rgba(224, 122, 104, 0.5); }
 .board li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .round-score { color: var(--muted); }
 
