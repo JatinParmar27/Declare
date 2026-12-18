@@ -2,7 +2,7 @@ import { createDeck, handTotal, isJoker, type Card } from "./cards.ts";
 import type { Rng } from "./rng.ts";
 import { describeScore, scoreRound, type RoundScore } from "./scoring.ts";
 
-export const TURN_MS = 30_000;
+export const TURN_MS = 20_000;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 15;
 export const DECLARE_LIMIT = 10;
