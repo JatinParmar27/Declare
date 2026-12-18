@@ -353,7 +353,7 @@ export function Table({
             ) : (
               <div className="empty-discard">Empty</div>
             )}
-            <span>{view.faceUp ? `From ${view.faceUp.playerName}` : "Discard"}</span>
+            <span className="stockcount">{view.faceUp ? `From ${view.faceUp.playerName}` : "Discard"}</span>
           </div>
         </div>
       </section>
