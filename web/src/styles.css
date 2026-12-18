@@ -257,7 +257,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
 
 .seat {
   position: absolute;
-  /* transform: translate(-50%, -50%); */
+  transform: translate(-50%, -50%);
   width: 76px;
   text-align: center;
   z-index: 1;
