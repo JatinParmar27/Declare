@@ -478,7 +478,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: black;
-  background-color: var(--gold)
+  background-color: var(--gold);
   border: 1px solid var(--line);
   border-radius: 99px;
   padding: 2px 6px;
