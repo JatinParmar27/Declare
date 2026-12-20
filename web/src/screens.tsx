@@ -167,7 +167,7 @@ export function Lobby({
           The host set {roundLimit} {roundLimit === 1 ? "round" : "rounds"}.
         </p>
       )}
-      <div className="share">
+      <div className="share" style={{marginBottom: "10px"}}>
         <div>
           <p className="quiet">
             Everyone opens this link, then enters the code. The server deals the cards, runs the timer, and scores every round.
@@ -221,14 +221,14 @@ function seatStyle(index: number, count: number): { left: string; top: string } 
 export function Table({
   view,
   code,
-  notice,
+  // notice,
   offline,
   onPlay,
   onDeclare,
 }: {
   view: PlayerView;
   code: string;
-  notice: string | null;
+  // notice: string | null;
   offline: string[];
   onPlay: (discardIds: string[], draw: Draw) => void;
   onDeclare: () => void;
