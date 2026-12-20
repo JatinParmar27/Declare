@@ -456,8 +456,9 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
 .hand .card:first-child { margin-left: 0; }
 .hand .card.selected { transform: translateY(-14px); box-shadow: 0 12px 0 -8px var(--gold), 0 14px 20px rgba(0, 0, 0, 0.35); }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .actions button, .declare {
+  width: 48vw;
   border-radius: 999px;
   min-height: 44px;
   padding: 12px 14px;
