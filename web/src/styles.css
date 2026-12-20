@@ -328,7 +328,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   width: 58px;
   height: 82px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 6.5px;
   padding: 6px 7px 5px;
   background:
     linear-gradient(180deg, #fffdf8 0%, #f4ead6 100%);
