@@ -73,12 +73,15 @@ export function CardBack({
   name,
   onClick,
   label,
+  className: extraClass,
 }: {
   count?: number;
   name?: string;
   onClick?: () => void;
   label?: string;
+  className?: string;
 }) {
+  const className = `card back${extraClass ? ` ${extraClass}` : ""}`;
   const body = (
     <>
       <img className="card-art" src={cardBack} alt="" draggable={false} />
@@ -88,13 +91,13 @@ export function CardBack({
   );
   if (onClick) {
     return (
-      <button type="button" className="card back" onClick={onClick} aria-label={label ?? "Card back"}>
+      <button type="button" className={className} onClick={onClick} aria-label={label ?? "Card back"}>
         {body}
       </button>
     );
   }
   return (
-    <div className="card back" aria-hidden="true">
+    <div className={className} aria-hidden="true">
       {body}
     </div>
   );

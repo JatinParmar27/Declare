@@ -357,7 +357,7 @@ export function Table({
 
         <div className="piles">
           <div className={`pile${yours ? " ready" : ""}`}>
-            <CardBack onClick={yours ? drawStock : undefined} label="Draw from the stock" />
+            <CardBack className="cardDeal" onClick={yours ? drawStock : undefined} label="Draw from the stock" />
             <span className="stockcount">Stock {view.stockCount}</span>
           </div>
           <div className={`pile discard${yours && view.faceUp && !ownDiscard ? " ready" : ""}`}>
@@ -380,7 +380,7 @@ export function Table({
       </section>
 
       <section className="dock">
-        {notice && <p className="notice">{notice}</p>}
+        {/* {notice && <p className="notice">{notice}</p>} */}
         <>
             <div className="dock-head">
               <div>
