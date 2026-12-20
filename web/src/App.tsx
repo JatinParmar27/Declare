@@ -22,7 +22,7 @@ export function App() {
       <Table
         view={room.view}
         code={room.code}
-        notice={room.notice ?? room.error}
+        // notice={room.notice ?? room.error}
         offline={room.offline}
         onPlay={room.play}
         onDeclare={room.declare}
