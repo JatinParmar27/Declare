@@ -58,7 +58,27 @@ export function useRoom() {
     sessionStorage.setItem(TOKEN, token);
   }
 
-  function apply(message: (LobbyState & { type: "lobby" }) | GameMessage | { type: "error"; message: string }) {
+  function apply(
+    message:
+      | (LobbyState & { type: "lobby" })
+      | GameMessage
+      | { type: "error"; message: string }
+      | { type: "removed"; message: string },
+  ) {
+    if (message.type === "removed") {
+      sessionStorage.removeItem(TOKEN);
+      sessionStorage.removeItem(CODE);
+      const current = socket.current;
+      socket.current = null;
+      current?.close();
+      setLobby(null);
+      setView(null);
+      setHostId(null);
+      setYouId(null);
+      setNotice(null);
+      setError(message.message);
+      return;
+    }
     if (message.type === "error") {
       setError(message.message);
       setNotice(message.message);
@@ -96,7 +116,13 @@ export function useRoom() {
     socket.current = next;
     next.onopen = () => next.send(JSON.stringify(first));
     next.onmessage = (event) => {
-      apply(JSON.parse(String(event.data)) as (LobbyState & { type: "lobby" }) | GameMessage | { type: "error"; message: string });
+      apply(
+        JSON.parse(String(event.data)) as
+          | (LobbyState & { type: "lobby" })
+          | GameMessage
+          | { type: "error"; message: string }
+          | { type: "removed"; message: string },
+      );
     };
     next.onclose = () => {
       if (socket.current === next) setError((current) => current ?? "Connection closed. Reopen the room from this phone.");
@@ -144,6 +170,9 @@ export function useRoom() {
     },
     setRounds(count: number) {
       send({ type: "rounds", count });
+    },
+    remove(playerId: string) {
+      send({ type: "remove", playerId });
     },
     play(discardIds: string[], draw: Draw) {
       send({ type: "play", discardIds, draw });

@@ -16,6 +16,7 @@ import {
   markDisconnected,
   openRoom,
   playAgain,
+  removePlayer,
   resume,
   roomByCode,
   setRoundLimit,
@@ -32,6 +33,7 @@ interface ClientMessage {
   discardIds?: string[];
   draw?: Draw;
   count?: number;
+  playerId?: string;
 }
 
 const sockets = new Map<string, WebSocket>();
@@ -179,6 +181,18 @@ function watch(wss: WebSocketServer): ReturnType<typeof setInterval> {
       if (message.type === "rounds") {
         const error = setRoundLimit(room, auth.token, Number(message.count));
         if (error) return fail(error.error);
+        push(room);
+        return;
+      }
+      if (message.type === "remove") {
+        const removed = removePlayer(room, auth.token, typeof message.playerId === "string" ? message.playerId : "");
+        if ("error" in removed) return fail(removed.error);
+        const target = sockets.get(removed.seat.token);
+        if (target) {
+          sockets.delete(removed.seat.token);
+          send(target, { type: "removed", message: "The host removed you from the table." });
+          target.close();
+        }
         push(room);
         return;
       }

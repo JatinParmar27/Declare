@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import type { Card } from "@engine/cards.ts";
+import { RANKS, SUITS, type Card } from "@engine/cards.ts";
 import type { Draw } from "@engine/game.ts";
 import type { PlayerView } from "@engine/view.ts";
 import { CardBack, CardFace } from "./cards.tsx";
+
+function inSequence(cards: readonly Card[]): Card[] {
+  return [...cards].sort((a, b) => {
+    const rankA = a.rank === "JOKER" ? RANKS.length : RANKS.indexOf(a.rank);
+    const rankB = b.rank === "JOKER" ? RANKS.length : RANKS.indexOf(b.rank);
+    if (rankA !== rankB) return rankA - rankB;
+    const suitA = a.suit ? SUITS.indexOf(a.suit) : SUITS.length;
+    const suitB = b.suit ? SUITS.indexOf(b.suit) : SUITS.length;
+    if (suitA !== suitB) return suitA - suitB;
+    return a.id.localeCompare(b.id);
+  });
+}
 
 function JoinQr({ value }: { value: string }) {
   const [svg, setSvg] = useState("");
@@ -82,6 +94,7 @@ export function Lobby({
   error,
   onDeal,
   onRounds,
+  onRemove,
   onBack,
 }: {
   code: string;
@@ -93,6 +106,7 @@ export function Lobby({
   error: string | null;
   onDeal: () => void;
   onRounds: (count: number) => void;
+  onRemove: (playerId: string) => void;
   onBack: () => void;
 }) {
   const host = youId === hostId;
@@ -128,6 +142,11 @@ export function Lobby({
           <li key={player.id}>
             <span>{player.name}</span>
             <em>{player.host ? "Host" : player.connected ? "Joined" : "Offline"}</em>
+            {host && !player.host ? (
+              <button type="button" className="remove" onClick={() => onRemove(player.id)}>
+                Remove
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -216,6 +235,7 @@ export function Table({
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [hint, setHint] = useState<string | null>(null);
+  const [sequenced, setSequenced] = useState(false);
   const turnKey = `${view.roundNumber}:${view.currentPlayerId}`;
   const [seenTurn, setSeenTurn] = useState(turnKey);
   if (seenTurn !== turnKey) {
@@ -228,7 +248,8 @@ export function Table({
   const others = view.opponents;
   const seconds = view.turnSecondsLeft ?? 0;
   const urgent = yours && seconds <= 5;
-  const selectedCards = view.you.hand.filter((card) => selected.includes(card.id));
+  const hand = sequenced ? inSequence(view.you.hand) : view.you.hand;
+  const selectedCards = hand.filter((card) => selected.includes(card.id));
   const ownDiscard = view.faceUp?.playerId === view.you.id;
   const waitingFor = others.find((player) => player.id === view.currentPlayerId)?.name;
   const [turnCall, setTurnCall] = useState(false);
@@ -327,7 +348,7 @@ export function Table({
             className={`seat${player.id === view.currentPlayerId ? " live" : ""}`}
             style={seatStyle(index, others.length)}
           >
-            <CardBack count={player.handSize} />
+            <CardBack count={player.handSize} name={player.name} />
             <strong>{player.name}</strong>
             <em>{offline.includes(player.id) ? "Offline" : `${player.handSize} cards`}</em>
           </article>
@@ -370,7 +391,7 @@ export function Table({
             {hint && <p className="hint">{hint}</p>}
             <div className="play">
             <div className="hand" key={turnKey}>
-              {view.you.hand.map((card, index) => (
+              {hand.map((card, index) => (
                 <CardFace
                   key={card.id}
                   card={card}
@@ -381,6 +402,14 @@ export function Table({
               ))}
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="sequence"
+                onClick={() => setSequenced(true)}
+                aria-label="Set the cards in sequence"
+              >
+                Sequence
+              </button>
               <button
                 type="button"
                 className={`declare${view.youMayDeclare ? " ready" : ""}`}
@@ -464,7 +493,11 @@ export function RoundEnd({
           const cut = round.cutters.includes(score.playerId);
           const declarer = score.playerId === round.declarerId;
           return (
-            <li key={score.playerId} style={{ animationDelay: `${index * 70}ms` }}>
+            <li
+              key={score.playerId}
+              className={[declarer ? "declarer" : "", cut ? "cut" : ""].filter(Boolean).join(" ") || undefined}
+              style={{ animationDelay: `${index * 70}ms` }}
+            >
               <div className="who">
                 <strong>{name(score.playerId)}</strong>
                 {declarer && <em>Declarer</em>}

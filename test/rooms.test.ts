@@ -14,6 +14,7 @@ import {
   gameView,
   openRoom,
   rankInterfaces,
+  removePlayer,
   resetRooms,
   resume,
   roomByCode,
@@ -139,6 +140,31 @@ describe("private rooms", { concurrency: 1 }, () => {
     assert.ok(guest);
     assert.deepEqual(advance(hosted.room, guest.token, expired + 30), {
       error: "Only the host can deal the next round.",
+    });
+  });
+
+  it("lets the host remove a seated player before the deal", () => {
+    resetRooms();
+    const hosted = openRoom("Asha");
+    if ("error" in hosted) return;
+    const guest = enterRoom(hosted.room.code, "Vihaan");
+    if ("error" in guest) return;
+    assert.deepEqual(removePlayer(hosted.room, guest.seat.token, hosted.seat.id), {
+      error: "Only the host can remove a player.",
+    });
+    assert.deepEqual(removePlayer(hosted.room, hosted.seat.token, hosted.seat.id), {
+      error: "The host stays at the table.",
+    });
+    assert.deepEqual(removePlayer(hosted.room, hosted.seat.token, guest.seat.id), { seat: guest.seat });
+    assert.equal(hosted.room.seats.length, 1);
+    const again = enterRoom(hosted.room.code, "Meera");
+    if ("error" in again) return;
+    assert.equal(again.seat.id, "s2");
+    assert.equal(new Set(hosted.room.seats.map((person) => person.id)).size, 2);
+    for (const name of ["Dev", "Kabir"]) enterRoom(hosted.room.code, name);
+    assert.equal(deal(hosted.room, hosted.seat.token, 3_000), null);
+    assert.deepEqual(removePlayer(hosted.room, hosted.seat.token, again.seat.id), {
+      error: "The cards are already dealt.",
     });
   });
 

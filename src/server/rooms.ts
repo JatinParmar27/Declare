@@ -153,6 +153,13 @@ function playerId(room: Room, person: Seat): string {
   return `p${room.seats.indexOf(person) + 1}`;
 }
 
+function nextSeatId(room: Room): string {
+  const used = new Set(room.seats.map((candidate) => candidate.id));
+  let n = 1;
+  while (used.has(`s${n}`)) n += 1;
+  return `s${n}`;
+}
+
 export function lobbyFor(room: Room, person: Seat): LobbyView {
   return {
     code: room.code,
@@ -198,7 +205,7 @@ export function enterRoom(code: string, name: string): { room: Room; seat: Seat 
   if (room.seats.length >= MAX_PLAYERS) return { error: "The table is full." };
   const cleaned = cleanName(name);
   if (!cleaned) return { error: "Enter your name." };
-  const person: Seat = { id: `s${room.seats.length + 1}`, name: cleaned, token: token(), connected: true };
+  const person: Seat = { id: nextSeatId(room), name: cleaned, token: token(), connected: true };
   room.seats.push(person);
   return { room, seat: person };
 }
@@ -281,6 +288,18 @@ export function callDeclare(room: Room, auth: string, now = Date.now()): { error
   room.notice = null;
   room.lastTimerSecond = null;
   return null;
+}
+
+export function removePlayer(room: Room, auth: string, playerId: string): { error: string } | { seat: Seat } {
+  const person = seat(room, auth);
+  if (!person) return { error: "You are not at this table." };
+  if (person.id !== room.hostId) return { error: "Only the host can remove a player." };
+  if (room.state) return { error: "The cards are already dealt." };
+  if (playerId === room.hostId) return { error: "The host stays at the table." };
+  const index = room.seats.findIndex((candidate) => candidate.id === playerId);
+  if (index < 0) return { error: "That player is not at this table." };
+  const [removed] = room.seats.splice(index, 1);
+  return { seat: removed };
 }
 
 export function setRoundLimit(room: Room, auth: string, count: number): { error: string } | null {

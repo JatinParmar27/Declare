@@ -153,7 +153,16 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(228, 200, 138, 0.14);
 }
-.roster em { font-style: normal; color: var(--gold); font-size: 0.82rem; }
+.roster em { font-style: normal; color: var(--gold); font-size: 0.82rem; margin-left: auto; }
+.roster .remove {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 122, 104, 0.55);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.86rem;
+}
 .link {
   width: 100%;
   margin-top: 8px;
@@ -339,15 +348,20 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   line-height: 1;
 }
 .card.red { color: #c4232c; }
+.card.faced,
 .card.joker {
-  background:
-    radial-gradient(circle at 50% 42%, #4a3b24 0%, #1a150f 72%);
-  color: #f0d7a4;
-  box-shadow:
-    inset 0 0 0 1px rgba(240, 215, 164, 0.35),
-    inset 0 0 0 4px #241c12,
-    inset 0 0 0 5px rgba(240, 215, 164, 0.55),
-    0 10px 16px rgba(0, 0, 0, 0.32);
+  padding: 0;
+  background: #f7f1e4;
+  overflow: hidden;
+  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.32);
+}
+.card.joker { background: #120c0a; }
+.card-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 .card .corner { display: grid; justify-items: center; gap: 1px; font-size: 0.82rem; }
 .card .corner b { font-family: "Fraunces", Georgia, serif; font-weight: 560; font-size: 1.05em; }
@@ -361,30 +375,39 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
 .card.joker .pip { font-family: "Fraunces", Georgia, serif; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .card .foot { transform: rotate(180deg); align-self: end; }
 .card.back {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(228, 200, 138, 0.2) 0 16%, transparent 17%),
-    repeating-linear-gradient(45deg, #14352b 0 8px, #1c4538 8px 16px),
-    repeating-linear-gradient(-45deg, transparent 0 8px, rgba(0, 0, 0, 0.18) 8px 16px);
+  background: #07110d;
   color: var(--gold);
-  box-shadow:
-    inset 0 0 0 3px #0d221b,
-    inset 0 0 0 5px rgba(228, 200, 138, 0.75),
-    0 10px 16px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.32);
   align-items: center;
   justify-content: center;
   padding: 0;
+  overflow: hidden;
 }
-.back-frame {
+.back-mark {
   position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(228, 200, 138, 0.45);
-  border-radius: 6px;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: 48%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid #e4c88a;
+  background: #0c241c;
+  color: #f0d7a4;
+  display: grid;
+  place-items: center;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 0.58rem;
+  font-weight: 560;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
-.back-mark { font-family: "Fraunces", Georgia, serif; font-size: 1.35rem; position: relative; }
 .back-count {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
+  z-index: 1;
+  right: 3px;
+  bottom: 3px;
   min-width: 18px;
   height: 18px;
   border-radius: 99px;
@@ -429,7 +452,7 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
 .hand .card:first-child { margin-left: 0; }
 .hand .card.selected { transform: translateY(-14px); box-shadow: 0 12px 0 -8px var(--gold), 0 14px 20px rgba(0, 0, 0, 0.35); }
 
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .actions button, .declare {
   border-radius: 999px;
   min-height: 44px;
@@ -470,6 +493,22 @@ h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 520; letter-spaci
   border-radius: 16px;
   padding: 12px;
   animation: rise 0.4s ease both;
+}
+.revealed li.declarer {
+  background: linear-gradient(180deg, rgba(240, 215, 164, 0.22), rgba(201, 150, 74, 0.12));
+  border-color: rgba(228, 200, 138, 0.7);
+  box-shadow: 0 0 0 1px rgba(228, 200, 138, 0.35), 0 10px 22px rgba(201, 150, 74, 0.16);
+}
+.revealed li.declarer .fan.mini .card {
+  box-shadow: 0 0 0 2px #e4c88a, 0 8px 14px rgba(0, 0, 0, 0.28);
+}
+.revealed li.cut {
+  background: rgba(196, 48, 48, 0.28);
+  border-color: rgba(224, 122, 104, 0.75);
+  box-shadow: 0 0 0 1px rgba(224, 122, 104, 0.28);
+}
+.revealed li.cut .fan.mini .card {
+  box-shadow: 0 0 0 2px #e07a68, 0 8px 14px rgba(0, 0, 0, 0.28);
 }
 .who { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; margin-bottom: 8px; }
 .who span { color: var(--muted); font-size: 0.85rem; }

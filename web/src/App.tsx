@@ -41,6 +41,7 @@ export function App() {
         error={room.error}
         onDeal={room.deal}
         onRounds={room.setRounds}
+        onRemove={room.remove}
         onBack={room.leave}
       />
     );
