@@ -29,15 +29,17 @@ export function CardFace({
   selected = false,
   onClick,
   delay = 0,
+  className: extraClass,
 }: {
   card: Card;
   selected?: boolean;
   onClick?: () => void;
   delay?: number;
+  className?: string;
 }) {
   const red = card.suit === "hearts" || card.suit === "diamonds";
   const joker = card.rank === "JOKER";
-  const className = `card faced${red ? " red" : ""}${joker ? " joker" : ""}${selected ? " selected" : ""}`;
+  const className = `card faced${red ? " red" : ""}${joker ? " joker" : ""}${selected ? " selected" : ""}${extraClass ? ` ${extraClass}` : ""}`;
   if (onClick) {
     return (
       <button

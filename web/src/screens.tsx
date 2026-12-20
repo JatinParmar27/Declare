@@ -393,6 +393,7 @@ export function Table({
             <div className="hand" key={turnKey}>
               {hand.map((card, index) => (
                 <CardFace
+                  className="cardDeal"
                   key={card.id}
                   card={card}
                   selected={selected.includes(card.id)}
